@@ -1,0 +1,12 @@
+# Python virtual environment: rebuilt from the lockfile by `uv sync`, never committed
+.venv/
+
+# Python bytecode cache: generated automatically when code runs
+__pycache__/
+*.py[cod]
+
+# Editor/OS clutter
+.vscode/
+.idea/
+*.Zone.Identifier
+internal_docs/
