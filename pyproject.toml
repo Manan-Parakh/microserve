@@ -1,0 +1,31 @@
+[project]
+name = "microserve"
+version = "0.1.0"
+description = "vLLM like Inference Engine"
+readme = "README.md"
+authors = [
+    { name = "Manan-Parakh", email = "mananparakh500@gmail.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.5.5",
+    "torch>=2.15.0",
+]
+
+[project.scripts]
+microserve = "microserve:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+environments = ["sys_platform == 'linux'"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true

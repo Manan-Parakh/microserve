@@ -18,11 +18,12 @@ Following this top to bottom on a fresh machine should give the same result.
 - [x] 0. System tools (poppler-utils)
 - [x] 1. WSL2 + Ubuntu, `.wslconfig`
 - [x] 2. Shell: `.bashrc`, `.profile`, aliases
-- [ ] 3. Git + SSH + first push (identity and SSH done, push pending)
-- [ ] 4. Cursor connected to WSL
-- [ ] 5. uv project + Python 3.12 + PyTorch (uv installed)
-- [ ] 6. `scripts/hello_gpu.py`
-- [ ] 7. This document complete
+- [x] 3. Git + SSH + first push
+- [x] 4. Cursor connected to WSL
+- [x] 5. uv project + Python 3.12 + PyTorch
+- [x] 6. `scripts/hello_gpu.py` (written, first run done: 32.7 TFLOPS; prediction not recorded)
+- [x] 7. Inbox automation: pre-commit hook + `/tidy-setup` skill
+- [ ] 8. This document complete
 
 ---
 
@@ -123,6 +124,7 @@ fi
 ```
 
 **Why keep both blocks instead of deleting one:** each file covers shells the other doesn't.
+
 - Delete the `.profile` block, and non-interactive shells lose `~/.local/bin`, because `.bashrc` stops at lines 6–9 for them.
 - Delete the `.bashrc` block, and Cursor terminals that are interactive but not login shells might not get it.
 
@@ -175,32 +177,136 @@ ssh -T git@github.com
 
 ### First push
 
-_TODO_
+Created an empty **public** repo `microserve` on GitHub (no README, .gitignore or license, so the first push isn't rejected).
+
+```bash
+git config --global init.defaultBranch main      # new repos start on `main`, like GitHub
+git init
+git add .gitignore README.md docs/               # name files explicitly instead of `git add .`
+git commit -m "Initial commit: roadmap, setup notes, gitignore"
+git remote add origin git@github.com:Manan-Parakh/microserve.git
+git push -u origin main
+```
+
+`-u` sets `origin/main` as the default for this branch, so from then on plain `git push` / `git pull` work.
+
+**Verify:**
+
+```bash
+git remote -v
+git status        # "Your branch is up to date with 'origin/main'"
+```
 
 ---
 
 ## 4. Cursor + WSL
 
-_TODO_ (the repo lives in `~/microserve`, never on `/mnt/c` or `/mnt/d`)
+Already in place: the Cursor server lives in `~/.cursor-server` and provides the `cursor` command inside WSL.
+
+```bash
+cd ~/microserve && cursor .
+```
+
+**Verify:** bottom-left shows **WSL: Ubuntu**; in Cursor's terminal, `pwd` is `/home/manan/microserve` and `uname -r` ends in `microsoft-standard-WSL2`.
+Never open the project via `\\wsl$\...` from Windows Explorer (slow, like `/mnt/c`).
 
 ---
 
 ## 5. uv + Python 3.12 + PyTorch
 
-uv was already installed before Phase 0: 0.13.6 at `~/.local/bin/uv`.
+uv was already installed before Phase 0 (`~/.local/bin/uv`), and so was uv's Python 3.12.
 
 ```bash
 uv --version
-which -a uv      # only /home/manan/.local/bin/uv
+which -a uv                          # only /home/manan/.local/bin/uv
+uv python list --only-installed      # 3.12.16 from uv; /usr/bin/python3.14 is Ubuntu's system Python: never touch it
 ```
 
-_TODO:_ pin Python 3.12, `uv init --package`, PyTorch from the CUDA wheel index.
+### Create the project
+
+```bash
+uv init --package --python 3.12
+```
+
+- `--package`: `src/microserve/` layout + a build system, so `microserve` is importable like a real package.
+- `--python 3.12`: writes `.python-version` and `requires-python` in `pyproject.toml` (narrowed to `>=3.12,<3.13`).
+
+### PyTorch from the CUDA wheel index
+
+- Blackwell needs CUDA ≥ 12.8; the driver supports up to CUDA 13.5 → picked **torch 2.15.0 + cu132**.
+- The wheel bundles its own CUDA runtime, so no CUDA toolkit is needed.
+
+```bash
+uv add torch --index pytorch-cu132=https://download.pytorch.org/whl/cu132
+uv sync
+```
+
+In `pyproject.toml`, added `explicit = true` by hand so *only* torch comes from that index:
+
+```toml
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+```
+
+- `.venv/`: the environment (Python link + packages). Git-ignored, rebuildable.
+- `uv.lock`: exact versions + checksums of everything. **Committed.**
+- `uv run <cmd>`: runs inside `.venv`, no activation needed.
+
+**Verify:**
+
+```bash
+uv run python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+# 2.15.0+cu132 13.2 True
+```
 
 ---
 
 ## 6. `scripts/hello_gpu.py`
 
-_TODO_
+Prints the stack, checks the GPU, times a matmul.
+
+```bash
+uv run python scripts/hello_gpu.py
+```
+
+What I learned from it:
+
+- **Versions:** `sys` gives interpreter info. Output walks the stack: Python → PyTorch → CUDA runtime bundled in the wheel → cuDNN → GPU.
+- **Constants** are in CAPITALS by convention.
+- `assert condition, message` stops the program with the message if the condition is false.
+- **CUDA events:** `start.record()` / `end.record()` are timestamps recorded *on the GPU*. A CPU timer would only measure queueing, because the CPU queues GPU work and moves on.
+- `torch.cuda.synchronize()` makes the CPU wait for the GPU: after warm-up (so setup isn't timed) and before reading the events.
+- **TFLOPS:** an N×N matmul does N³ multiply-adds = `2·N³` FLOPs; divide by seconds and 1e12.
+- `if __name__ == "__main__":` runs `main()` only when the file is executed directly, not when imported.
+
+**Result** (first run):
+
+```
+Python        : 3.12.16
+PyTorch       : 2.15.0+cu132
+CUDA (torch)  : 13.2
+cuDNN         : 92600
+GPU           : NVIDIA GeForce RTX 5070 Laptop GPU
+Compute cap.  : 12.0
+Matmul        : 4096x4096 fp16, 4.206 ms/iter, 32.7 TFLOPS
+OK
+```
+
+---
+
+## 7. Inbox automation: pre-commit hook + `/tidy-setup`
+
+**Why:** so I can drop rough comments and code snippets into the Inbox at the bottom of this file, and they get sorted into the right sections on their own.
+
+1. A Claude Code skill, `/tidy-setup` (`.claude/skills/tidy-setup/`), which I run. It moves each Inbox note into the section it belongs to and updates the Status checklist.
+2. A git pre-commit hook (`.githooks/pre-commit`) that checks whether the Inbox is empty, and blocks the commit if it isn't.
+
+I'll add more to `/tidy-setup` later if needed.
 
 ---
 
@@ -223,3 +329,9 @@ nvidia-smi --query-gpu=name,compute_cap,driver_version --format=csv
 cd ~/microserve
 rm -rf .venv && uv sync && uv run python scripts/hello_gpu.py
 ```
+
+---
+
+## Inbox
+
+Rough notes go here. They get sorted into the sections above before each commit.
