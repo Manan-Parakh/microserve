@@ -22,7 +22,7 @@ Following this top to bottom on a fresh machine should give the same result.
 - [x] 4. Cursor connected to WSL
 - [x] 5. uv project + Python 3.12 + PyTorch
 - [x] 6. `scripts/hello_gpu.py` (written, first run done: 32.7 TFLOPS; prediction not recorded)
-- [x] 7. Inbox automation: pre-commit hook + `/tidy-setup` skill
+- [x] 7. Doc automation: `/tidy-docs` skill + pre-commit hook
 - [ ] 8. This document complete
 
 ---
@@ -299,14 +299,21 @@ OK
 
 ---
 
-## 7. Inbox automation: pre-commit hook + `/tidy-setup`
+## 7. Doc automation: `/tidy-docs` skill + pre-commit hook
 
-**Why:** so I can drop rough comments and code snippets into the Inbox at the bottom of this file, and they get sorted into the right sections on their own.
+**Why:** so I can drop rough comments and code snippets into the Inbox at the bottom of this file
+and have my docs brought up to date before each commit.
 
-1. A Claude Code skill, `/tidy-setup` (`.claude/skills/tidy-setup/`), which I run. It moves each Inbox note into the section it belongs to and updates the Status checklist.
-2. A git pre-commit hook (`.githooks/pre-commit`) that checks whether the Inbox is empty, and blocks the commit if it isn't.
+1. A Claude Code skill, `/tidy-docs` (`.claude/skills/tidy-docs/SKILL.md`), which I run before every commit. It:
+   - sorts each Inbox note into the right section of this file and updates the Status checklist,
+   - updates the other maintained docs (`README.md` for now) to match what's being committed,
+   - proposes lines for anything I changed but didn't write a note about.
 
-I'll add more to `/tidy-setup` later if needed.
+   To have it maintain another doc, add a row to the **Maintained docs** table in `SKILL.md`.
+2. A git pre-commit hook (`.githooks/pre-commit`) that blocks the commit while the Inbox has notes.
+   It's turned on with `git config core.hooksPath .githooks`. Bypass once with `git commit --no-verify`.
+
+**Before each commit:** `/tidy-docs` → review `git diff` → `git add` → `git commit`.
 
 ---
 

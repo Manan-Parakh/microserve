@@ -15,6 +15,6 @@ inbox=$(git show :docs/setup.md 2>/dev/null \
 if [ -n "$inbox" ]; then           # -n: "is this text non-empty?"
   echo "✋ docs/setup.md has unsorted notes in its Inbox:"
   echo "$inbox" | sed 's/^/    /'
-  echo "Run /tidy-setup in Claude Code, review it, git add docs/setup.md, then commit again."
+  echo "Run /tidy-docs in Claude Code, review it, git add docs/setup.md, then commit again."
   exit 1                           # a non-zero exit code makes git cancel the commit
 fi
