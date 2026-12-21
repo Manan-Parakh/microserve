@@ -253,6 +253,10 @@ url = "https://download.pytorch.org/whl/cu132"
 explicit = true
 ```
 
+**Since Phase 1 ([ADR-0004](adr/0004-torch-cpu-and-cuda-extras.md)):** torch is no longer a plain dependency.
+It's two conflicting extras, `cu132` (this laptop) and `cpu` (CI), both pinned to the same version.
+Sync with `uv sync --extra cu132` (or `just sync`). A bare `uv sync` installs **no** torch.
+
 - `.venv/`: the environment (Python link + packages). Git-ignored, rebuildable.
 - `uv.lock`: exact versions + checksums of everything. **Committed.**
 - `uv run <cmd>`: runs inside `.venv`, no activation needed.
@@ -334,7 +338,7 @@ nvidia-smi --query-gpu=name,compute_cap,driver_version --format=csv
 
 ```bash
 cd ~/microserve
-rm -rf .venv && uv sync && uv run python scripts/hello_gpu.py
+rm -rf .venv && uv sync --extra cu132 && uv run python scripts/hello_gpu.py
 ```
 
 ---
