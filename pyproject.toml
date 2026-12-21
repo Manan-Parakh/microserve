@@ -11,8 +11,12 @@ dependencies = [
     "numpy>=2.5.5",
     "pydantic-settings>=2.16.4",
     "structlog>=26.1.0",
-    "torch>=2.15.0",
 ]
+
+# torch comes in two builds; pick exactly one with --extra (see docs/adr/0004-torch-cpu-and-cuda-extras.md)
+[project.optional-dependencies]
+cpu = ["torch==2.15.0"]
+cu132 = ["torch==2.15.0"]  # keep both pins identical: CI must test the same version as the GPU
 
 [project.scripts]
 microserve = "microserve:main"
@@ -23,9 +27,20 @@ build-backend = "uv_build"
 
 [tool.uv]
 environments = ["sys_platform == 'linux'"]
+conflicts = [
+    [{ extra = "cpu" }, { extra = "cu132" }],
+]
 
 [tool.uv.sources]
-torch = [{ index = "pytorch-cu132" }]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cu132" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu132"
