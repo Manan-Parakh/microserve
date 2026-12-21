@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy>=2.5.5",
+    "pydantic-settings>=2.16.4",
+    "structlog>=26.1.0",
     "torch>=2.15.0",
 ]
 
@@ -29,3 +31,32 @@ torch = [{ index = "pytorch-cu132" }]
 name = "pytorch-cu132"
 url = "https://download.pytorch.org/whl/cu132"
 explicit = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["src", "tests", "scripts"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
