@@ -9,4 +9,6 @@ __pycache__/
 .vscode/
 .idea/
 *.Zone.Identifier
-internal_docs/
+
+# Personal per-phase learning notes, maintained by Claude Code: kept local, never committed
+docs/learnings/
