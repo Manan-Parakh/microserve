@@ -51,6 +51,7 @@ strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 files = ["src", "tests", "scripts"]
+untyped_calls_exclude = ["torch"]  # see docs/adr/0001-mypy-strict-and-untyped-torch.md
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
