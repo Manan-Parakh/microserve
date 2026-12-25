@@ -55,4 +55,6 @@ docs/               setup.md, roadmap.pdf, adr/, design/, journal/, handoff/; le
 ## Existing workflow
 
 - `docs/setup.md` has an Inbox. `/tidy-docs` (`.claude/skills/tidy-docs/`) sorts it and updates `README.md`
-  before each commit. The `.githooks/pre-commit` hook blocks commits while the Inbox has notes.
+  before each commit. The `setup-inbox-empty` hook in `.pre-commit-config.yaml` blocks commits while the Inbox has notes.
+- Git hooks are managed by pre-commit (ADR-0005): Ruff runs from `uv.lock` via `uv run`; mypy is not a hook
+  (it runs in `just check` and CI).

@@ -314,8 +314,11 @@ and have my docs brought up to date before each commit.
    - proposes lines for anything I changed but didn't write a note about.
 
    To have it maintain another doc, add a row to the **Maintained docs** table in `SKILL.md`.
-2. A git pre-commit hook (`.githooks/pre-commit`) that blocks the commit while the Inbox has notes.
-   It's turned on with `git config core.hooksPath .githooks`. Bypass once with `git commit --no-verify`.
+2. A pre-commit hook, `setup-inbox-empty`, that blocks the commit while the Inbox has notes. It runs
+   `scripts/check-setup-inbox.sh` and is defined in `.pre-commit-config.yaml`, alongside the Ruff and file hygiene hooks.
+   Turn it on once per clone with `pre-commit install`. Bypass once with `git commit --no-verify`.
+   (Until Phase 1 this was `.githooks/pre-commit` + `git config core.hooksPath .githooks`. pre-commit refuses to
+   install while `core.hooksPath` is set, so it was moved; see [ADR-0005](adr/0005-pre-commit-hooks.md).)
 
 **Before each commit:** `/tidy-docs` → review `git diff` → `git add` → `git commit`.
 
